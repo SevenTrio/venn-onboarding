@@ -30,11 +30,11 @@ export function FormField({
   const isInvalid = feedback?.kind === "error";
 
   return (
-    <div data-testid={testId} className="grid min-w-0 gap-2">
+    <div data-testid={testId} className="grid min-w-0 gap-1">
       <label
         data-testid={`${testId}.label`}
         htmlFor={inputId}
-        className="font-medium"
+        className="text-sm font-semibold"
       >
         {label}
       </label>
@@ -63,7 +63,7 @@ export function FormField({
           id={feedbackId}
           data-testid={`${testId}.${isInvalid ? "errorMessage" : "statusMessage"}`}
           role={isInvalid ? "alert" : "status"}
-          className={clsx("text-sm", {
+          className={clsx("mt-0.5 text-sm wrap-anywhere", {
             "text-error": isInvalid,
             "text-success": feedback.kind === "valid",
             "text-muted": feedback.kind === "loading",

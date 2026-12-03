@@ -5,12 +5,17 @@ import { FormField } from "@/components/ui/FormField/FormField";
 import { StatusMessage } from "@/components/ui/StatusMessage/StatusMessage";
 import { useOnboardingForm } from "../../hooks/useOnboardingForm";
 
-const fields = [
-  { name: "firstName", label: "First name", autoComplete: "given-name" },
-  { name: "lastName", label: "Last name", autoComplete: "family-name" },
-  { name: "phone", label: "Phone number", autoComplete: "tel", type: "tel" },
-  { name: "corporationNumber", label: "Corporation number" },
+const nameFields = [
+  { name: "firstName", label: "First Name", autoComplete: "given-name" },
+  { name: "lastName", label: "Last Name", autoComplete: "family-name" },
 ] as const;
+
+const detailFields = [
+  { name: "phone", label: "Phone Number", autoComplete: "tel", type: "tel" },
+  { name: "corporationNumber", label: "Corporation Number" },
+] as const;
+
+type Field = (typeof nameFields)[number] | (typeof detailFields)[number];
 
 export function OnboardingForm({
   testId,
@@ -22,6 +27,20 @@ export function OnboardingForm({
   const { inputs, fieldFeedback, isSubmitting, submit, status, clearResult } =
     useOnboardingForm();
 
+  function renderField({ name, ...field }: Field) {
+    return (
+      <FormField
+        key={name}
+        {...field}
+        {...inputs[name]}
+        testId={`${testId}.${name}`}
+        required
+        readOnly={isSubmitting}
+        feedback={fieldFeedback[name]}
+      />
+    );
+  }
+
   return (
     <form
       data-testid={testId}
@@ -31,22 +50,16 @@ export function OnboardingForm({
       onChange={clearResult}
       className="grid gap-field-gap"
     >
-      {fields.map(({ name, ...field }) => (
-        <FormField
-          key={name}
-          {...field}
-          {...inputs[name]}
-          testId={`${testId}.${name}`}
-          required
-          readOnly={isSubmitting}
-          feedback={fieldFeedback[name]}
-        />
-      ))}
+      <div className="grid items-start gap-y-field-gap sm:grid-cols-2 sm:gap-x-6">
+        {nameFields.map(renderField)}
+      </div>
+      {detailFields.map(renderField)}
       <Button
         testId={`${testId}.submit`}
         type="submit"
         showArrow
         loading={isSubmitting}
+        className="sm:mt-1.5"
       >
         Submit
       </Button>

@@ -37,11 +37,12 @@ it("preserves its accessible name and ignores clicks while loading", async () =>
   const driver = new ButtonDriver("submit");
   const clicked = vi.fn();
   render(
-    <Button testId="submit" loading onClick={clicked}>
+    <Button testId="submit" showArrow loading onClick={clicked}>
       Submit
     </Button>,
   );
   const button = driver.get.button();
+  expect(button).not.toHaveTextContent("→");
   expect(button).toHaveAccessibleName("Submit");
   expect(button).toHaveAttribute("aria-busy", "true");
   expect(button).toBeDisabled();

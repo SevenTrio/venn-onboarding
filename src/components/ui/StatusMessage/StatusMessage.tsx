@@ -16,7 +16,7 @@ export function StatusMessage({
     <p
       data-testid={testId}
       role={variant === "error" ? "alert" : "status"}
-      className={clsx("text-sm", {
+      className={clsx("text-sm wrap-anywhere", {
         "text-success": variant === "success",
         "text-error": variant === "error",
         "text-muted": variant === "info",

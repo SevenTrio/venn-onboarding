@@ -15,8 +15,8 @@ export function Input({ testId, valid, className, ...props }: InputProps) {
         "h-control w-full min-w-0 rounded-control border bg-surface px-4 text-ink",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         "aria-busy:cursor-progress aria-busy:border-dashed disabled:cursor-not-allowed disabled:opacity-60",
-        valid ? "border-success" : "border-border",
-        "aria-invalid:border-error",
+        valid ? "border-success" : "border-control-border",
+        "aria-invalid:border-control-border",
         className,
       )}
     />

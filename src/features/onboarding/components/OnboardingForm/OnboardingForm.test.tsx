@@ -31,15 +31,15 @@ it("renders named controls and the appropriate autocomplete attributes", () => {
   const lastName = form.get.lastName().input.get.control();
   const phone = form.get.phone().input.get.control();
 
-  expect(firstName).toHaveAccessibleName("First name");
+  expect(firstName).toHaveAccessibleName("First Name");
   expect(firstName).toHaveAttribute("autocomplete", "given-name");
-  expect(lastName).toHaveAccessibleName("Last name");
+  expect(lastName).toHaveAccessibleName("Last Name");
   expect(lastName).toHaveAttribute("autocomplete", "family-name");
-  expect(phone).toHaveAccessibleName("Phone number");
+  expect(phone).toHaveAccessibleName("Phone Number");
   expect(phone).toHaveAttribute("autocomplete", "tel");
   expect(phone).toHaveAttribute("type", "tel");
   expect(form.get.corporationNumber().input.get.control()).toHaveAccessibleName(
-    "Corporation number",
+    "Corporation Number",
   );
   expect(form.get.submit().get.button()).toHaveAccessibleName("Submit");
 });
