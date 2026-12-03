@@ -1,0 +1,343 @@
+import { act, render, waitFor } from "@testing-library/react";
+import { HttpResponse } from "msw";
+import { expect, it } from "vitest";
+import { ApiMockDriver } from "@/test/drivers/ApiMockDriver";
+import { OnboardingForm } from "./OnboardingForm";
+import { OnboardingFormDriver } from "./OnboardingFormDriver";
+
+const corporationNumber = "01234ABCD";
+const validProfile = {
+  firstName: "Ada",
+  lastName: "Lovelace",
+  phone: "+13062776103",
+  corporationNumber,
+};
+
+function renderForm() {
+  const api = new ApiMockDriver();
+  const form = new OnboardingFormDriver("form");
+  render(
+    <>
+      <h1 id="heading">Onboarding Form</h1>
+      <OnboardingForm testId="form" labelledBy="heading" />
+    </>,
+  );
+  return { api, form };
+}
+
+it("renders named controls and the appropriate autocomplete attributes", () => {
+  const { form } = renderForm();
+  const firstName = form.get.firstName().input.get.control();
+  const lastName = form.get.lastName().input.get.control();
+  const phone = form.get.phone().input.get.control();
+
+  expect(firstName).toHaveAccessibleName("First name");
+  expect(firstName).toHaveAttribute("autocomplete", "given-name");
+  expect(lastName).toHaveAccessibleName("Last name");
+  expect(lastName).toHaveAttribute("autocomplete", "family-name");
+  expect(phone).toHaveAccessibleName("Phone number");
+  expect(phone).toHaveAttribute("autocomplete", "tel");
+  expect(phone).toHaveAttribute("type", "tel");
+  expect(form.get.corporationNumber().input.get.control()).toHaveAccessibleName(
+    "Corporation number",
+  );
+  expect(form.get.submit().get.button()).toHaveAccessibleName("Submit");
+});
+
+it("reports every required field and focuses the first when submitting an empty form", async () => {
+  const { api, form } = renderForm();
+  await form.get.submit().when.clicked();
+
+  for (const [field, label] of [
+    [form.get.firstName(), "First name"],
+    [form.get.lastName(), "Last name"],
+    [form.get.phone(), "Phone number"],
+    [form.get.corporationNumber(), "Corporation number"],
+  ] as const) {
+    const message = `${label} is required.`;
+    expect(field.get.errorMessage()).toHaveRole("alert");
+    expect(field.input.get.control()).toBeInvalid();
+    expect(field.input.get.control()).toHaveAccessibleDescription(message);
+  }
+  expect(form.get.firstName().input.get.control()).toHaveFocus();
+  expect(form.get.submit().get.button()).toBeEnabled();
+  expect(api.get.submittedProfiles()).toHaveLength(0);
+});
+
+it.each(["firstName", "lastName"] as const)(
+  "validates %s length on blur and clears the error after correction",
+  async (name) => {
+    const { form } = renderForm();
+    const field = form.get[name]();
+    await field.input.when.entered("A".repeat(51));
+    expect(field.get.errorMessage()).toBeNull();
+
+    await form.when.tabbed();
+    expect(field.get.errorMessage()).toHaveTextContent(
+      "must be 50 characters or fewer.",
+    );
+
+    await field.input.when.cleared();
+    await field.input.when.entered("Ada");
+    await form.when.tabbed();
+    expect(field.get.errorMessage()).toBeNull();
+  },
+);
+
+it.each([
+  ["3062776103", "Use +1 followed by digits only."],
+  ["+1 (306) 277-6103", "Use +1 followed by digits only."],
+  ["+12025550123", "Enter a valid Canadian phone number."],
+])("rejects phone number %s on blur", async (value, message) => {
+  const { form } = renderForm();
+  const phone = form.get.phone();
+  await phone.input.when.entered(value);
+  expect(phone.get.errorMessage()).toBeNull();
+
+  await form.when.tabbed();
+  expect(phone.input.get.control()).toHaveAccessibleDescription(message);
+});
+
+it("accepts a Canadian phone number on blur", async () => {
+  const { form } = renderForm();
+  const phone = form.get.phone();
+  await phone.input.when.entered(validProfile.phone);
+  await form.when.tabbed();
+
+  expect(phone.get.errorMessage()).toBeNull();
+  expect(phone.input.get.control()).toBeValid();
+});
+
+it.each(["12345678", "1234567890"])(
+  "rejects corporation number %s locally without a request",
+  async (value) => {
+    const { api, form } = renderForm();
+    api.given.validateCorporationNumber(value).success();
+    const field = form.get.corporationNumber();
+    await field.input.when.entered(value);
+    await form.when.tabbed();
+
+    expect(field.get.errorMessage()).toHaveTextContent(
+      "Corporation number must be exactly nine characters.",
+    );
+    expect(api.get.corporationRequests()).toHaveLength(0);
+  },
+);
+
+it("shows an API rejection as an error associated with the corporation number", async () => {
+  const { api, form } = renderForm();
+  api.given
+    .validateCorporationNumber(corporationNumber)
+    .failure({ message: "Invalid corporation number" });
+  const field = form.get.corporationNumber();
+  await field.input.when.entered(corporationNumber);
+  await form.when.tabbed();
+
+  await waitFor(() => expect(field.get.errorMessage()).toHaveRole("alert"));
+  expect(field.input.get.control()).toHaveAccessibleDescription(
+    "Invalid corporation number",
+  );
+  expect(field.input.get.control()).toBeInvalid();
+});
+
+it("announces a corporation validation network error and can retry the value", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).networkError();
+  const field = form.get.corporationNumber();
+  await field.input.when.entered(corporationNumber);
+  await form.when.tabbed();
+
+  await waitFor(() =>
+    expect(form.get.result().get.message()).toHaveRole("alert"),
+  );
+  expect(form.get.result().get.message()).toHaveTextContent(
+    "Unable to verify the corporation number. Please try again.",
+  );
+  expect(field.input.get.control()).toBeValid();
+
+  api.given.validateCorporationNumber(corporationNumber).success();
+  await field.input.when.clicked();
+  await form.when.tabbed();
+  await waitFor(() =>
+    expect(field.get.statusMessage()).toHaveTextContent("Number verified."),
+  );
+});
+
+it("clears verification immediately when the corporation number changes", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).success();
+  const field = form.get.corporationNumber();
+  await field.input.when.entered(corporationNumber);
+  await form.when.tabbed();
+  await waitFor(() =>
+    expect(field.get.statusMessage()).toHaveTextContent("Number verified."),
+  );
+
+  await field.input.when.cleared();
+
+  expect(field.get.statusMessage()).toBeNull();
+});
+
+it("ignores an older response after the corporation number changes", async () => {
+  const { api, form } = renderForm();
+  const olderResponse = Promise.withResolvers<Response>();
+  const olderRequestFinished = Promise.withResolvers<void>();
+  const newerNumber = "987654321";
+  api.given
+    .validateCorporationNumber(corporationNumber)
+    .respondWith(async () => {
+      const response = await olderResponse.promise;
+      olderRequestFinished.resolve();
+      return response;
+    });
+  api.given
+    .validateCorporationNumber(newerNumber)
+    .failure({ message: "New number rejected" });
+  const field = form.get.corporationNumber();
+  await field.input.when.entered(corporationNumber);
+  await form.when.tabbed();
+  await waitFor(() => expect(api.get.corporationRequests()).toHaveLength(1));
+
+  await field.input.when.cleared();
+  await field.input.when.entered(newerNumber);
+  await form.when.tabbed();
+  await waitFor(() =>
+    expect(field.get.errorMessage()).toHaveTextContent("New number rejected"),
+  );
+  await act(async () => {
+    olderResponse.resolve(
+      HttpResponse.json({ valid: true, corporationNumber }),
+    );
+    await olderRequestFinished.promise;
+  });
+
+  expect(field.get.statusMessage()).toBeNull();
+  expect(field.input.get.control()).toHaveAccessibleDescription(
+    "New number rejected",
+  );
+});
+
+it("validates on keyboard submission and sends the normalized profile", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).success();
+  api.given.submitProfile().success();
+  await form.when.filled({
+    ...validProfile,
+    firstName: " Ada ",
+    lastName: " Lovelace ",
+  });
+  expect(api.get.corporationRequests()).toHaveLength(0);
+
+  await form.when.pressedEnter();
+
+  await waitFor(() =>
+    expect(form.get.result().get.message()).toHaveRole("status"),
+  );
+  expect(form.get.result().get.message()).toHaveTextContent(
+    "Profile submitted successfully.",
+  );
+  expect(api.get.corporationRequests()).toHaveLength(1);
+  expect(api.get.submittedProfiles()).toEqual([validProfile]);
+});
+
+it("focuses a rejected corporation number and skips the POST", async () => {
+  const { api, form } = renderForm();
+  api.given
+    .validateCorporationNumber(corporationNumber)
+    .failure({ message: "Invalid corporation number" });
+  await form.when.filled(validProfile);
+  await form.when.pressedEnter();
+
+  const field = form.get.corporationNumber();
+  await waitFor(() => expect(field.get.errorMessage()).toHaveRole("alert"));
+  expect(field.input.get.control()).toHaveFocus();
+  expect(api.get.submittedProfiles()).toHaveLength(0);
+  expect(form.get.submit().get.button()).toBeEnabled();
+});
+
+it("reuses a verified corporation number when submitting", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).success();
+  api.given.submitProfile().success();
+  await form.when.filled(validProfile);
+  await form.when.tabbed();
+  await waitFor(() =>
+    expect(form.get.corporationNumber().get.statusMessage()).toHaveTextContent(
+      "Number verified.",
+    ),
+  );
+
+  await form.get.submit().when.clicked();
+
+  await waitFor(() =>
+    expect(form.get.result().get.message()).toHaveRole("status"),
+  );
+  expect(api.get.corporationRequests()).toHaveLength(1);
+  expect(api.get.submittedProfiles()).toEqual([validProfile]);
+});
+
+it("shares pending blur validation and prevents duplicate submissions", async () => {
+  const { api, form } = renderForm();
+  const verification = Promise.withResolvers<Response>();
+  const submission = Promise.withResolvers<Response>();
+  api.given
+    .validateCorporationNumber(corporationNumber)
+    .respondWith(() => verification.promise);
+  api.given.submitProfile().respondWith(() => submission.promise);
+  await form.when.filled(validProfile);
+  await form.when.tabbed();
+  const field = form.get.corporationNumber();
+  const submit = form.get.submit();
+  expect(field.get.statusMessage()).toHaveRole("status");
+  expect(field.input.get.control()).toHaveAttribute("aria-busy", "true");
+  await submit.when.clicked();
+  expect(submit.get.button()).toBeDisabled();
+  form.when.submitEventDispatched();
+  expect(api.get.submittedProfiles()).toHaveLength(0);
+
+  verification.resolve(HttpResponse.json({ valid: true, corporationNumber }));
+  await waitFor(() =>
+    expect(api.get.submittedProfiles()).toEqual([validProfile]),
+  );
+  expect(submit.get.button()).toHaveAttribute("aria-busy", "true");
+  form.when.submitEventDispatched();
+  submission.resolve(new HttpResponse(null, { status: 200 }));
+
+  await waitFor(() => expect(submit.get.button()).toBeEnabled());
+  expect(api.get.corporationRequests()).toHaveLength(1);
+  expect(api.get.submittedProfiles()).toHaveLength(1);
+});
+
+it("announces the HTTP 400 message and lets the user retry", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).success();
+  api.given
+    .submitProfile()
+    .failure({ message: "This profile already exists." });
+  await form.when.filled(validProfile);
+  await form.when.pressedEnter();
+
+  await waitFor(() =>
+    expect(form.get.result().get.message()).toHaveRole("alert"),
+  );
+  expect(form.get.result().get.message()).toHaveTextContent(
+    "This profile already exists.",
+  );
+  expect(form.get.submit().get.button()).toBeEnabled();
+});
+
+it("announces a retry message when profile submission fails on the network", async () => {
+  const { api, form } = renderForm();
+  api.given.validateCorporationNumber(corporationNumber).success();
+  api.given.submitProfile().networkError();
+  await form.when.filled(validProfile);
+  await form.when.pressedEnter();
+
+  await waitFor(() =>
+    expect(form.get.result().get.message()).toHaveRole("alert"),
+  );
+  expect(form.get.result().get.message()).toHaveTextContent(
+    "Unable to submit your profile. Please try again.",
+  );
+  expect(form.get.submit().get.button()).toBeEnabled();
+});

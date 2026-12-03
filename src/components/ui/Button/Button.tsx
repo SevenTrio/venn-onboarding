@@ -26,7 +26,7 @@ export function Button({
       aria-busy={loading || props["aria-busy"]}
       className={clsx(
         "inline-flex min-h-control w-full items-center justify-center gap-2 rounded-control bg-black px-4 py-2 font-medium text-white",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60",
+        "enabled:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60",
         className,
       )}
     >
