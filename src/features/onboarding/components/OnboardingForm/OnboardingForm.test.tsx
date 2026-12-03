@@ -19,11 +19,13 @@ const validProfile = {
 
 function renderForm() {
   const api = new ApiMockDriver();
-  const form = new OnboardingFormDriver("form");
+  const testId = "form";
+  const headingId = `${testId}.heading`;
+  const form = new OnboardingFormDriver(testId);
   renderWithLocale(
     <>
-      <h1 id="heading">{t("title")}</h1>
-      <OnboardingForm testId="form" labelledBy="heading" />
+      <h1 id={headingId}>{t("title")}</h1>
+      <OnboardingForm testId={testId} labelledBy={headingId} />
     </>,
   );
   return { api, form };
@@ -72,7 +74,8 @@ it.each(["firstName", "lastName"] as const)(
   async (name) => {
     const { form } = renderForm();
     const field = form.get[name]();
-    await field.input.when.entered("A".repeat(51));
+    const maxNameLength = 50;
+    await field.input.when.entered("A".repeat(maxNameLength + 1));
     expect(field.get.errorMessage()).toBeNull();
 
     await form.when.tabbed();

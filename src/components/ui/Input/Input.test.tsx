@@ -14,10 +14,12 @@ it("forwards the input ref, native attributes and form events", async () => {
   const onBlur = vi.fn();
   const onChange = vi.fn();
   const user = userEvent.setup();
-  const driver = new InputDriver("phone", user);
+  const testId = "phone";
+  const enteredValue = "+1";
+  const driver = new InputDriver(testId, user);
   render(
     <Input
-      testId="phone"
+      testId={testId}
       aria-label={phoneLabel}
       type="tel"
       name="phone"
@@ -31,24 +33,27 @@ it("forwards the input ref, native attributes and form events", async () => {
   expect(driver.get.control()).toHaveAttribute("autocomplete", "tel");
   await user.tab();
   expect(driver.get.control()).toHaveFocus();
-  await driver.when.entered("+1");
+  await driver.when.entered(enteredValue);
   await user.tab();
-  expect(driver.get.value()).toBe("+1");
+  expect(driver.get.value()).toBe(enteredValue);
   expect(onChange).toHaveBeenCalled();
   expect(onBlur).toHaveBeenCalledOnce();
 });
 
 it("skips a disabled input during keyboard navigation and prevents editing", async () => {
   const user = userEvent.setup();
-  const driver = new InputDriver("name", user);
+  const nameTestId = "name";
+  const nextTestId = "next";
+  const driver = new InputDriver(nameTestId, user);
+  const next = new InputDriver(nextTestId, user);
   render(
     <>
-      <Input testId="name" aria-label={nameLabel} disabled />
-      <Input testId="next" aria-label={nextLabel} />
+      <Input testId={nameTestId} aria-label={nameLabel} disabled />
+      <Input testId={nextTestId} aria-label={nextLabel} />
     </>,
   );
   await user.tab();
-  expect(new InputDriver("next", user).get.control()).toHaveFocus();
+  expect(next.get.control()).toHaveFocus();
   await driver.when.entered("Ada");
   expect(driver.get.control()).toBeDisabled();
   expect(driver.get.value()).toBe("");

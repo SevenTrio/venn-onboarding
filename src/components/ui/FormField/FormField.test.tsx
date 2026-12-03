@@ -15,20 +15,24 @@ const verifiedMessage = "Number verified.";
 
 it("connects each label and its own supporting text to the correct control", async () => {
   const user = userEvent.setup();
-  const first = new FormFieldDriver("first-name", user);
-  const last = new FormFieldDriver("last-name", user);
+  const firstNameTestId = "first-name";
+  const lastNameTestId = "last-name";
+  const firstInputId = "first";
+  const legalNameHintId = "external";
+  const first = new FormFieldDriver(firstNameTestId, user);
+  const last = new FormFieldDriver(lastNameTestId, user);
   render(
     <>
-      <p id="external">{legalNameHint}</p>
+      <p id={legalNameHintId}>{legalNameHint}</p>
       <FormField
-        testId="first-name"
-        id="first"
+        testId={firstNameTestId}
+        id={firstInputId}
         label={firstLabel}
-        aria-describedby="external"
+        aria-describedby={legalNameHintId}
         description={givenNameHint}
       />
       <FormField
-        testId="last-name"
+        testId={lastNameTestId}
         label={lastLabel}
         description={familyNameHint}
       />
@@ -36,7 +40,7 @@ it("connects each label and its own supporting text to the correct control", asy
   );
   expect(first.input.get.control()).toHaveAccessibleName(firstLabel);
   expect(last.input.get.control()).toHaveAccessibleName(lastLabel);
-  expect(first.input.get.control()).toHaveAttribute("id", "first");
+  expect(first.input.get.control()).toHaveAttribute("id", firstInputId);
   expect(first.input.get.control()).toHaveAccessibleDescription(
     `${legalNameHint} ${givenNameHint}`,
   );
@@ -84,8 +88,9 @@ it("announces pending validation while keeping the input editable", async () => 
   expect(control).toHaveAccessibleDescription(
     `${fieldProps.description} ${checkingMessage}`,
   );
-  await driver.input.when.entered("1");
-  expect(driver.input.get.value()).toBe("1");
+  const enteredValue = "1";
+  await driver.input.when.entered(enteredValue);
+  expect(driver.input.get.value()).toBe(enteredValue);
 });
 
 it("associates the success message with the validated input", () => {

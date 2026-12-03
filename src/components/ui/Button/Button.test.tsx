@@ -5,14 +5,18 @@ import { Button } from "./Button";
 
 import { ButtonDriver } from "./ButtonDriver";
 
+const backTestId = "back";
+const submitTestId = "submit";
+const continueTestId = "continue";
+
 const backLabel = "Back";
 const submitLabel = "Submit";
 const continueLabel = "Continue";
 
 it("submits a native form from the keyboard when given submit type", async () => {
   const user = userEvent.setup();
-  const back = new ButtonDriver("back", user);
-  const submit = new ButtonDriver("submit", user);
+  const back = new ButtonDriver(backTestId, user);
+  const submit = new ButtonDriver(submitTestId, user);
   const submitted = vi.fn();
   render(
     <form
@@ -21,8 +25,8 @@ it("submits a native form from the keyboard when given submit type", async () =>
         submitted();
       }}
     >
-      <Button testId="back">{backLabel}</Button>
-      <Button testId="submit" type="submit">
+      <Button testId={backTestId}>{backLabel}</Button>
+      <Button testId={submitTestId} type="submit">
         {submitLabel}
       </Button>
     </form>,
@@ -38,10 +42,10 @@ it("submits a native form from the keyboard when given submit type", async () =>
 });
 
 it("preserves its accessible name and ignores clicks while loading", async () => {
-  const driver = new ButtonDriver("submit");
+  const driver = new ButtonDriver(submitTestId);
   const clicked = vi.fn();
   render(
-    <Button testId="submit" showArrow loading onClick={clicked}>
+    <Button testId={submitTestId} showArrow loading onClick={clicked}>
       {submitLabel}
     </Button>,
   );
@@ -55,10 +59,10 @@ it("preserves its accessible name and ignores clicks while loading", async () =>
 });
 
 it("ignores clicks when explicitly disabled", async () => {
-  const driver = new ButtonDriver("submit");
+  const driver = new ButtonDriver(submitTestId);
   const clicked = vi.fn();
   render(
-    <Button testId="submit" disabled onClick={clicked}>
+    <Button testId={submitTestId} disabled onClick={clicked}>
       {submitLabel}
     </Button>,
   );
@@ -70,16 +74,16 @@ it("ignores clicks when explicitly disabled", async () => {
 });
 
 it("accepts clicks again after loading finishes", async () => {
-  const driver = new ButtonDriver("submit");
+  const driver = new ButtonDriver(submitTestId);
   const clicked = vi.fn();
   const { rerender } = render(
-    <Button testId="submit" loading onClick={clicked}>
+    <Button testId={submitTestId} loading onClick={clicked}>
       {submitLabel}
     </Button>,
   );
   expect(driver.get.button()).toBeDisabled();
   rerender(
-    <Button testId="submit" onClick={clicked}>
+    <Button testId={submitTestId} onClick={clicked}>
       {submitLabel}
     </Button>,
   );
@@ -90,14 +94,14 @@ it("accepts clicks again after loading finishes", async () => {
 });
 
 it("shows a decorative arrow only when requested", () => {
-  const driver = new ButtonDriver("continue");
+  const driver = new ButtonDriver(continueTestId);
   const { rerender } = render(
-    <Button testId="continue">{continueLabel}</Button>,
+    <Button testId={continueTestId}>{continueLabel}</Button>,
   );
   expect(driver.get.button()).not.toHaveTextContent("→");
 
   rerender(
-    <Button testId="continue" showArrow>
+    <Button testId={continueTestId} showArrow>
       {continueLabel}
     </Button>,
   );

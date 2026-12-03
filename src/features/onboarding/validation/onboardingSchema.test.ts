@@ -26,9 +26,13 @@ describe("onboarding schema", () => {
     "validates %s after trimming",
     (field) => {
       const schema = onboardingSchema.shape[field];
+      const maxNameLength = 50;
+      const longestValidName = "x".repeat(maxNameLength);
       expect(schema.safeParse("   ").success).toBe(false);
-      expect(schema.safeParse("x".repeat(51)).success).toBe(false);
-      expect(schema.parse(" " + "x".repeat(50) + " ")).toBe("x".repeat(50));
+      expect(schema.safeParse("x".repeat(maxNameLength + 1)).success).toBe(
+        false,
+      );
+      expect(schema.parse(` ${longestValidName} `)).toBe(longestValidName);
     },
   );
 

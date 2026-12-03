@@ -3,14 +3,16 @@ import { expect, it } from "vitest";
 import { StatusMessage } from "./StatusMessage";
 import { StatusMessageDriver } from "./StatusMessageDriver";
 
+const testId = "submission-status";
+
 const infoMessage = "Submitting profile.";
 const errorMessage = "Please try again.";
 const successMessage = "Profile submitted.";
 
 it("exposes an informational message as a status update", () => {
-  const driver = new StatusMessageDriver("submission-status");
+  const driver = new StatusMessageDriver(testId);
   render(
-    <StatusMessage testId="submission-status" variant="info">
+    <StatusMessage testId={testId} variant="info">
       {infoMessage}
     </StatusMessage>,
   );
@@ -19,9 +21,9 @@ it("exposes an informational message as a status update", () => {
 });
 
 it("exposes an error message as an alert", () => {
-  const driver = new StatusMessageDriver("submission-status");
+  const driver = new StatusMessageDriver(testId);
   render(
-    <StatusMessage testId="submission-status" variant="error">
+    <StatusMessage testId={testId} variant="error">
       {errorMessage}
     </StatusMessage>,
   );
@@ -30,9 +32,9 @@ it("exposes an error message as an alert", () => {
 });
 
 it("exposes a success message as a status update", () => {
-  const driver = new StatusMessageDriver("submission-status");
+  const driver = new StatusMessageDriver(testId);
   render(
-    <StatusMessage testId="submission-status" variant="success">
+    <StatusMessage testId={testId} variant="success">
       {successMessage}
     </StatusMessage>,
   );
