@@ -1,26 +1,24 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-page: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-ink: #171717;
+  --color-muted: #525252;
+  --color-border: #d7d7d7;
+  --color-error: #b42318;
+  --color-success: #15803d;
+  --color-focus: #1d4ed8;
+  --radius-control: 0.75rem;
+  --radius-card: 1.5rem;
+  --spacing-control: 3rem;
+  --spacing-field-gap: 1.5rem;
+  --container-form: 36rem;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 8%);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply min-h-screen bg-page font-sans text-ink antialiased;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
