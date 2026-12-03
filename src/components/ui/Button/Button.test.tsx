@@ -5,6 +5,10 @@ import { Button } from "./Button";
 
 import { ButtonDriver } from "./ButtonDriver";
 
+const backLabel = "Back";
+const submitLabel = "Submit";
+const continueLabel = "Continue";
+
 it("submits a native form from the keyboard when given submit type", async () => {
   const user = userEvent.setup();
   const back = new ButtonDriver("back", user);
@@ -17,9 +21,9 @@ it("submits a native form from the keyboard when given submit type", async () =>
         submitted();
       }}
     >
-      <Button testId="back">Back</Button>
+      <Button testId="back">{backLabel}</Button>
       <Button testId="submit" type="submit">
-        Submit
+        {submitLabel}
       </Button>
     </form>,
   );
@@ -38,12 +42,12 @@ it("preserves its accessible name and ignores clicks while loading", async () =>
   const clicked = vi.fn();
   render(
     <Button testId="submit" showArrow loading onClick={clicked}>
-      Submit
+      {submitLabel}
     </Button>,
   );
   const button = driver.get.button();
   expect(button).not.toHaveTextContent("→");
-  expect(button).toHaveAccessibleName("Submit");
+  expect(button).toHaveAccessibleName(submitLabel);
   expect(button).toHaveAttribute("aria-busy", "true");
   expect(button).toBeDisabled();
   await driver.when.clicked();
@@ -55,7 +59,7 @@ it("ignores clicks when explicitly disabled", async () => {
   const clicked = vi.fn();
   render(
     <Button testId="submit" disabled onClick={clicked}>
-      Submit
+      {submitLabel}
     </Button>,
   );
   const button = driver.get.button();
@@ -70,13 +74,13 @@ it("accepts clicks again after loading finishes", async () => {
   const clicked = vi.fn();
   const { rerender } = render(
     <Button testId="submit" loading onClick={clicked}>
-      Submit
+      {submitLabel}
     </Button>,
   );
   expect(driver.get.button()).toBeDisabled();
   rerender(
     <Button testId="submit" onClick={clicked}>
-      Submit
+      {submitLabel}
     </Button>,
   );
   expect(driver.get.button()).toBeEnabled();
@@ -87,14 +91,16 @@ it("accepts clicks again after loading finishes", async () => {
 
 it("shows a decorative arrow only when requested", () => {
   const driver = new ButtonDriver("continue");
-  const { rerender } = render(<Button testId="continue">Continue</Button>);
+  const { rerender } = render(
+    <Button testId="continue">{continueLabel}</Button>,
+  );
   expect(driver.get.button()).not.toHaveTextContent("→");
 
   rerender(
     <Button testId="continue" showArrow>
-      Continue
+      {continueLabel}
     </Button>,
   );
   expect(driver.get.button()).toHaveTextContent("→");
-  expect(driver.get.button()).toHaveAccessibleName("Continue");
+  expect(driver.get.button()).toHaveAccessibleName(continueLabel);
 });

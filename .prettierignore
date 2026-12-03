@@ -5,3 +5,4 @@ build
 coverage
 next-env.d.ts
 pnpm-lock.yaml
+src/i18n/messages/*.d.json.ts

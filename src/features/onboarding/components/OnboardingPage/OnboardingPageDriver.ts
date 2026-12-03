@@ -1,7 +1,8 @@
 import { createElement } from "react";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApiMockDriver } from "@/test/drivers/ApiMockDriver";
+import { renderWithLocale } from "@/test/i18n";
 import { OnboardingFormDriver } from "../OnboardingForm/OnboardingFormDriver";
 import { OnboardingPage } from "./OnboardingPage";
 
@@ -14,7 +15,7 @@ export class OnboardingPageDriver {
   readonly given = {
     apiMock: this.apiMock.given,
     pageRendered: () =>
-      render(createElement(OnboardingPage, { testId: this.testId })),
+      renderWithLocale(createElement(OnboardingPage, { testId: this.testId })),
   };
 
   readonly get = {

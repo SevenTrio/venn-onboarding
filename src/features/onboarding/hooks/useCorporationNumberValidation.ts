@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   OnboardingApiError,
   validateCorporationNumber,
@@ -16,6 +17,7 @@ type ValidationRequest = {
 };
 
 export function useCorporationNumberValidation() {
+  const t = useTranslations("onboarding.verification");
   const request = useRef<ValidationRequest>(null);
   const [feedback, setFeedback] = useState<ValidationFeedback>();
 
@@ -32,12 +34,12 @@ export function useCorporationNumberValidation() {
 
     request.current?.controller.abort();
     const controller = new AbortController();
-    setFeedback({ kind: "loading", message: "Checking corporation number…" });
+    setFeedback({ kind: "loading", message: t("checking") });
 
     const result = validateCorporationNumber(number, controller.signal).then(
       () => {
         if (controller.signal.aborted) return false;
-        setFeedback({ kind: "valid", message: "Number verified." });
+        setFeedback({ kind: "valid", message: t("verified") });
         return true;
       },
       (error: unknown) => {
@@ -51,8 +53,7 @@ export function useCorporationNumberValidation() {
         } else {
           setFeedback({
             kind: "unavailable",
-            message:
-              "Unable to verify the corporation number. Please try again.",
+            message: t("unavailable"),
           });
         }
         return false;

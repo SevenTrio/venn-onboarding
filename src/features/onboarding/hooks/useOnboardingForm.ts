@@ -1,9 +1,10 @@
-import { useRef, useState, type FormEventHandler } from "react";
+import { useMemo, useRef, useState, type FormEventHandler } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useTranslations } from "next-intl";
 import { OnboardingApiError, submitProfile } from "../api/onboardingApi";
 import type { OnboardingFormValues, ProfileDetails } from "../onboarding.types";
-import { onboardingSchema } from "../validation/onboardingSchema";
+import { createOnboardingSchema } from "../validation/onboardingSchema";
 import { useCorporationNumberValidation } from "./useCorporationNumberValidation";
 
 type SubmissionResult = { variant: "success" | "error"; message: string };
@@ -13,6 +14,8 @@ function errorFeedback(message?: string) {
 }
 
 export function useOnboardingForm() {
+  const t = useTranslations("onboarding");
+  const onboardingSchema = useMemo(() => createOnboardingSchema(t), [t]);
   const form = useForm<OnboardingFormValues, unknown, ProfileDetails>({
     mode: "onBlur",
     resolver: zodResolver(onboardingSchema),
@@ -61,7 +64,7 @@ export function useOnboardingForm() {
           await submitProfile(profile);
           setResult({
             variant: "success",
-            message: "Profile submitted successfully.",
+            message: t("submission.success"),
           });
         } catch (error) {
           setResult({
@@ -69,7 +72,7 @@ export function useOnboardingForm() {
             message:
               error instanceof OnboardingApiError && error.kind === "validation"
                 ? error.message
-                : "Unable to submit your profile. Please try again.",
+                : t("submission.unavailable"),
           });
         }
       })(event);

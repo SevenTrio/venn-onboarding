@@ -5,6 +5,10 @@ import { expect, it, vi } from "vitest";
 import { InputDriver } from "./InputDriver";
 import { Input } from "./Input";
 
+const phoneLabel = "Phone number";
+const nameLabel = "Name";
+const nextLabel = "Next";
+
 it("forwards the input ref, native attributes and form events", async () => {
   const ref = createRef<HTMLInputElement>();
   const onBlur = vi.fn();
@@ -14,7 +18,7 @@ it("forwards the input ref, native attributes and form events", async () => {
   render(
     <Input
       testId="phone"
-      aria-label="Phone number"
+      aria-label={phoneLabel}
       type="tel"
       name="phone"
       autoComplete="tel"
@@ -39,8 +43,8 @@ it("skips a disabled input during keyboard navigation and prevents editing", asy
   const driver = new InputDriver("name", user);
   render(
     <>
-      <Input testId="name" aria-label="Name" disabled />
-      <Input testId="next" aria-label="Next" />
+      <Input testId="name" aria-label={nameLabel} disabled />
+      <Input testId="next" aria-label={nextLabel} />
     </>,
   );
   await user.tab();

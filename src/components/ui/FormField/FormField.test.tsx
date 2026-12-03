@@ -4,34 +4,43 @@ import { expect, it } from "vitest";
 import { FormFieldDriver } from "./FormFieldDriver";
 import { FormField } from "./FormField";
 
+const legalNameHint = "Use your legal name.";
+const firstLabel = "First name";
+const lastLabel = "Last name";
+const givenNameHint = "Given name";
+const familyNameHint = "Family name";
+const invalidMessage = "Invalid number.";
+const checkingMessage = "Checking number.";
+const verifiedMessage = "Number verified.";
+
 it("connects each label and its own supporting text to the correct control", async () => {
   const user = userEvent.setup();
   const first = new FormFieldDriver("first-name", user);
   const last = new FormFieldDriver("last-name", user);
   render(
     <>
-      <p id="external">Use your legal name.</p>
+      <p id="external">{legalNameHint}</p>
       <FormField
         testId="first-name"
         id="first"
-        label="First name"
+        label={firstLabel}
         aria-describedby="external"
-        description="Given name"
+        description={givenNameHint}
       />
       <FormField
         testId="last-name"
-        label="Last name"
-        description="Family name"
+        label={lastLabel}
+        description={familyNameHint}
       />
     </>,
   );
-  expect(first.input.get.control()).toHaveAccessibleName("First name");
-  expect(last.input.get.control()).toHaveAccessibleName("Last name");
+  expect(first.input.get.control()).toHaveAccessibleName(firstLabel);
+  expect(last.input.get.control()).toHaveAccessibleName(lastLabel);
   expect(first.input.get.control()).toHaveAttribute("id", "first");
   expect(first.input.get.control()).toHaveAccessibleDescription(
-    "Use your legal name. Given name",
+    `${legalNameHint} ${givenNameHint}`,
   );
-  expect(last.input.get.control()).toHaveAccessibleDescription("Family name");
+  expect(last.input.get.control()).toHaveAccessibleDescription(familyNameHint);
   await last.when.labelClicked();
   expect(last.input.get.control()).toHaveFocus();
 });
@@ -47,16 +56,16 @@ it("associates the error alert with the invalid input", () => {
   render(
     <FormField
       {...fieldProps}
-      feedback={{ kind: "error", message: "Invalid number." }}
+      feedback={{ kind: "error", message: invalidMessage }}
     />,
   );
   const control = driver.input.get.control();
   expect(control).toBeInvalid();
   expect(control).toHaveAccessibleDescription(
-    "Enter nine characters. Invalid number.",
+    `${fieldProps.description} ${invalidMessage}`,
   );
   expect(driver.get.errorMessage()).toHaveRole("alert");
-  expect(driver.get.errorMessage()).toHaveTextContent("Invalid number.");
+  expect(driver.get.errorMessage()).toHaveTextContent(invalidMessage);
 });
 
 it("announces pending validation while keeping the input editable", async () => {
@@ -64,7 +73,7 @@ it("announces pending validation while keeping the input editable", async () => 
   render(
     <FormField
       {...fieldProps}
-      feedback={{ kind: "loading", message: "Checking number." }}
+      feedback={{ kind: "loading", message: checkingMessage }}
     />,
   );
   const control = driver.input.get.control();
@@ -73,7 +82,7 @@ it("announces pending validation while keeping the input editable", async () => 
   expect(control).toBeValid();
   expect(control).toHaveAttribute("aria-busy", "true");
   expect(control).toHaveAccessibleDescription(
-    "Enter nine characters. Checking number.",
+    `${fieldProps.description} ${checkingMessage}`,
   );
   await driver.input.when.entered("1");
   expect(driver.input.get.value()).toBe("1");
@@ -84,15 +93,15 @@ it("associates the success message with the validated input", () => {
   render(
     <FormField
       {...fieldProps}
-      feedback={{ kind: "valid", message: "Number verified." }}
+      feedback={{ kind: "valid", message: verifiedMessage }}
     />,
   );
   const control = driver.input.get.control();
   expect(control).not.toHaveAttribute("aria-busy", "true");
   expect(driver.get.statusMessage()).toHaveRole("status");
-  expect(driver.get.statusMessage()).toHaveTextContent("Number verified.");
+  expect(driver.get.statusMessage()).toHaveTextContent(verifiedMessage);
   expect(control).toHaveAccessibleDescription(
-    "Enter nine characters. Number verified.",
+    `${fieldProps.description} ${verifiedMessage}`,
   );
 });
 
@@ -101,15 +110,15 @@ it("removes cleared feedback from the accessible description and keeps the hint"
   const { rerender } = render(
     <FormField
       {...fieldProps}
-      feedback={{ kind: "valid", message: "Number verified." }}
+      feedback={{ kind: "valid", message: verifiedMessage }}
     />,
   );
   const control = driver.input.get.control();
   expect(control).toHaveAccessibleDescription(
-    "Enter nine characters. Number verified.",
+    `${fieldProps.description} ${verifiedMessage}`,
   );
 
   rerender(<FormField {...fieldProps} />);
   expect(driver.get.statusMessage()).not.toBeInTheDocument();
-  expect(control).toHaveAccessibleDescription("Enter nine characters.");
+  expect(control).toHaveAccessibleDescription(fieldProps.description);
 });

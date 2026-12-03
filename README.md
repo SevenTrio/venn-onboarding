@@ -25,6 +25,10 @@ Open [localhost:3000](http://localhost:3000). The app needs no environment varia
 | `pnpm build`        | Create the production build                            |
 | `pnpm start`        | Serve the production build locally                     |
 
+## Translations
+
+Edit app-owned copy in [the English catalog](src/i18n/messages/en.json). `next-intl` types message keys and interpolation arguments from this catalog. `pnpm typecheck` regenerates the local message declaration before checking types.
+
 ## Form behavior
 
 - All fields are required and validate on blur and on submit. Names are trimmed before validation and submission and must be at most 50 characters each.

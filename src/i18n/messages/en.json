@@ -1,0 +1,41 @@
+{
+  "onboarding": {
+    "title": "Onboarding Form",
+    "step": "Step {current, number} of {total, number}",
+    "submit": "Submit",
+    "fields": {
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "phone": "Phone Number",
+      "corporationNumber": "Corporation Number"
+    },
+    "validation": {
+      "firstName": {
+        "required": "First name is required.",
+        "tooLong": "First name must be 50 characters or fewer."
+      },
+      "lastName": {
+        "required": "Last name is required.",
+        "tooLong": "Last name must be 50 characters or fewer."
+      },
+      "phone": {
+        "required": "Phone number is required.",
+        "invalidFormat": "Use +1 followed by digits only.",
+        "invalidCanadianNumber": "Enter a valid Canadian phone number."
+      },
+      "corporationNumber": {
+        "required": "Corporation number is required.",
+        "invalidLength": "Corporation number must be exactly nine characters."
+      }
+    },
+    "verification": {
+      "checking": "Checking corporation number…",
+      "verified": "Number verified.",
+      "unavailable": "Unable to verify the corporation number. Please try again."
+    },
+    "submission": {
+      "success": "Profile submitted successfully.",
+      "unavailable": "Unable to submit your profile. Please try again."
+    }
+  }
+}

@@ -1,5 +1,9 @@
 import type { z } from "zod";
-import type { onboardingSchema } from "./validation/onboardingSchema";
+import type { createOnboardingSchema } from "./validation/onboardingSchema";
 
-export type OnboardingFormValues = z.input<typeof onboardingSchema>;
-export type ProfileDetails = z.output<typeof onboardingSchema>;
+export type OnboardingFormValues = z.input<
+  ReturnType<typeof createOnboardingSchema>
+>;
+export type ProfileDetails = z.output<
+  ReturnType<typeof createOnboardingSchema>
+>;

@@ -1,18 +1,19 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button/Button";
 import { FormField } from "@/components/ui/FormField/FormField";
 import { StatusMessage } from "@/components/ui/StatusMessage/StatusMessage";
 import { useOnboardingForm } from "../../hooks/useOnboardingForm";
 
 const nameFields = [
-  { name: "firstName", label: "First Name", autoComplete: "given-name" },
-  { name: "lastName", label: "Last Name", autoComplete: "family-name" },
+  { name: "firstName", autoComplete: "given-name" },
+  { name: "lastName", autoComplete: "family-name" },
 ] as const;
 
 const detailFields = [
-  { name: "phone", label: "Phone Number", autoComplete: "tel", type: "tel" },
-  { name: "corporationNumber", label: "Corporation Number" },
+  { name: "phone", autoComplete: "tel", type: "tel" },
+  { name: "corporationNumber" },
 ] as const;
 
 type Field = (typeof nameFields)[number] | (typeof detailFields)[number];
@@ -24,6 +25,7 @@ export function OnboardingForm({
   testId: string;
   labelledBy: string;
 }) {
+  const t = useTranslations("onboarding");
   const { inputs, fieldFeedback, isSubmitting, submit, status, clearResult } =
     useOnboardingForm();
 
@@ -32,6 +34,7 @@ export function OnboardingForm({
       <FormField
         key={name}
         {...field}
+        label={t(`fields.${name}`)}
         {...inputs[name]}
         testId={`${testId}.${name}`}
         required
@@ -61,7 +64,7 @@ export function OnboardingForm({
         loading={isSubmitting}
         className="sm:mt-1.5"
       >
-        Submit
+        {t("submit")}
       </Button>
       {status && (
         <StatusMessage testId={`${testId}.result`} variant={status.variant}>

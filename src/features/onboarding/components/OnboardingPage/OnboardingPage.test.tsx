@@ -1,5 +1,6 @@
 import { waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { translateOnboarding as t } from "@/test/i18n";
 import { OnboardingPageDriver } from "./OnboardingPageDriver";
 
 it("renders the current step and names the form from its heading", () => {
@@ -7,9 +8,11 @@ it("renders the current step and names the form from its heading", () => {
   driver.given.pageRendered();
 
   expect(driver.get.heading()).toHaveRole("heading");
-  expect(driver.get.heading()).toHaveAccessibleName("Onboarding Form");
-  expect(driver.get.step()).toHaveTextContent("Step 1 of 5");
-  expect(driver.get.form().get.form()).toHaveAccessibleName("Onboarding Form");
+  expect(driver.get.heading()).toHaveAccessibleName(t("title"));
+  expect(driver.get.step()).toHaveTextContent(
+    t("step", { current: 1, total: 5 }),
+  );
+  expect(driver.get.form().get.form()).toHaveAccessibleName(t("title"));
 });
 
 it("validates a nine-character corporation number on blur", async () => {
@@ -24,11 +27,13 @@ it("validates a nine-character corporation number on blur", async () => {
 
   await form.get.phone().input.when.clicked();
   await waitFor(() =>
-    expect(field.get.statusMessage()).toHaveTextContent("Number verified."),
+    expect(field.get.statusMessage()).toHaveTextContent(
+      t("verification.verified"),
+    ),
   );
   expect(field.get.statusMessage()).toHaveRole("status");
   expect(field.input.get.control()).toHaveAccessibleDescription(
-    "Number verified.",
+    t("verification.verified"),
   );
   expect(driver.get.apiMock.corporationRequests()).toHaveLength(1);
 });
@@ -53,9 +58,7 @@ it("submits a valid profile and announces success on the onboarding page", async
 
   const result = form.get.result();
   await waitFor(() =>
-    expect(result.get.message()).toHaveTextContent(
-      "Profile submitted successfully.",
-    ),
+    expect(result.get.message()).toHaveTextContent(t("submission.success")),
   );
   expect(result.get.message()).toHaveRole("status");
   expect(driver.get.apiMock.corporationRequests()).toHaveLength(1);

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { onboardingSchema } from "./onboardingSchema";
+import { translateOnboarding } from "@/test/i18n";
+import { createOnboardingSchema } from "./onboardingSchema";
+
+const onboardingSchema = createOnboardingSchema(translateOnboarding);
 
 const profile = {
   firstName: "Ada",

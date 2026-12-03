@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiMockDriver } from "@/test/drivers/ApiMockDriver";
-import { onboardingSchema } from "../validation/onboardingSchema";
+import type { ProfileDetails } from "../onboarding.types";
 import { submitProfile, validateCorporationNumber } from "./onboardingApi";
+
+const corporationRejection = "Invalid corporation number";
+
+const profileRejection = "Invalid phone number";
+
+const serverErrorMessage = "Internal error";
+
+const blankMessage = " ";
 
 let api: ApiMockDriver;
 beforeEach(() => {
@@ -27,10 +35,10 @@ describe("validateCorporationNumber", () => {
     async (status) => {
       api.given
         .validateCorporationNumber(number)
-        .failure({ message: "Invalid corporation number" }, status);
+        .failure({ message: corporationRejection }, status);
       await expect(validateCorporationNumber(number)).rejects.toMatchObject({
         kind: "validation",
-        message: "Invalid corporation number",
+        message: corporationRejection,
       });
     },
   );
@@ -84,12 +92,12 @@ describe("validateCorporationNumber", () => {
 });
 
 describe("submitProfile", () => {
-  const profile = onboardingSchema.parse({
+  const profile: ProfileDetails = {
     firstName: "Ada",
     lastName: "Lovelace",
     phone: "+13062776103",
     corporationNumber: "001234567",
-  });
+  };
 
   it("posts the validated profile and accepts an empty HTTP 200", async () => {
     api.given.submitProfile().success();
@@ -98,19 +106,22 @@ describe("submitProfile", () => {
   });
 
   it("preserves the HTTP 400 validation message", async () => {
-    api.given.submitProfile().failure({ message: "Invalid phone number" });
+    api.given.submitProfile().failure({ message: profileRejection });
     await expect(submitProfile(profile)).rejects.toMatchObject({
       kind: "validation",
-      message: "Invalid phone number",
+      message: profileRejection,
     });
   });
 
   it.each([
     ["empty error body", () => new Response(null, { status: 400 })],
-    ["blank message", () => Response.json({ message: " " }, { status: 400 })],
+    [
+      "blank message",
+      () => Response.json({ message: blankMessage }, { status: 400 }),
+    ],
     [
       "server failure",
-      () => Response.json({ message: "Internal error" }, { status: 500 }),
+      () => Response.json({ message: serverErrorMessage }, { status: 500 }),
     ],
     ["unexpected success status", () => new Response(null, { status: 204 })],
   ] as const)("reports %s as an unexpected response", async (_, response) => {
