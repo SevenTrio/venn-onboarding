@@ -1,0 +1,99 @@
+import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import { Button } from "./Button";
+
+import { ButtonDriver } from "./ButtonDriver";
+
+it("submits a native form from the keyboard when given submit type", async () => {
+  const user = userEvent.setup();
+  const back = new ButtonDriver("back", user);
+  const submit = new ButtonDriver("submit", user);
+  const submitted = vi.fn();
+  render(
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitted();
+      }}
+    >
+      <Button testId="back">Back</Button>
+      <Button testId="submit" type="submit">
+        Submit
+      </Button>
+    </form>,
+  );
+  await user.tab();
+  expect(back.get.button()).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(submitted).not.toHaveBeenCalled();
+  await user.tab();
+  expect(submit.get.button()).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(submitted).toHaveBeenCalledOnce();
+});
+
+it("preserves its accessible name and ignores clicks while loading", async () => {
+  const driver = new ButtonDriver("submit");
+  const clicked = vi.fn();
+  render(
+    <Button testId="submit" loading onClick={clicked}>
+      Submit
+    </Button>,
+  );
+  const button = driver.get.button();
+  expect(button).toHaveAccessibleName("Submit");
+  expect(button).toHaveAttribute("aria-busy", "true");
+  expect(button).toBeDisabled();
+  await driver.when.clicked();
+  expect(clicked).not.toHaveBeenCalled();
+});
+
+it("ignores clicks when explicitly disabled", async () => {
+  const driver = new ButtonDriver("submit");
+  const clicked = vi.fn();
+  render(
+    <Button testId="submit" disabled onClick={clicked}>
+      Submit
+    </Button>,
+  );
+  const button = driver.get.button();
+  expect(button).not.toHaveAttribute("aria-busy", "true");
+  expect(button).toBeDisabled();
+  await driver.when.clicked();
+  expect(clicked).not.toHaveBeenCalled();
+});
+
+it("accepts clicks again after loading finishes", async () => {
+  const driver = new ButtonDriver("submit");
+  const clicked = vi.fn();
+  const { rerender } = render(
+    <Button testId="submit" loading onClick={clicked}>
+      Submit
+    </Button>,
+  );
+  expect(driver.get.button()).toBeDisabled();
+  rerender(
+    <Button testId="submit" onClick={clicked}>
+      Submit
+    </Button>,
+  );
+  expect(driver.get.button()).toBeEnabled();
+  expect(driver.get.button()).not.toHaveAttribute("aria-busy", "true");
+  await driver.when.clicked();
+  expect(clicked).toHaveBeenCalledOnce();
+});
+
+it("shows a decorative arrow only when requested", () => {
+  const driver = new ButtonDriver("continue");
+  const { rerender } = render(<Button testId="continue">Continue</Button>);
+  expect(driver.get.button()).not.toHaveTextContent("→");
+
+  rerender(
+    <Button testId="continue" showArrow>
+      Continue
+    </Button>,
+  );
+  expect(driver.get.button()).toHaveTextContent("→");
+  expect(driver.get.button()).toHaveAccessibleName("Continue");
+});

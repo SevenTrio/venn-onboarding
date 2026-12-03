@@ -108,11 +108,7 @@ Use:
 
 Testing infrastructure must be established during the initial project setup, before feature implementation begins. Tests should be added alongside each behavior rather than postponed until the feature is considered finished. A feature is complete only when its required behavior and relevant failure states are covered by tests.
 
-Use composable test drivers to keep tests readable and express them through the user's interactions with the application. Drivers should organize their API into `given`, `when`, and `get` sections:
-
-- `given` configures the scenario, including MSW responses, request delays, backend failures, and other preconditions.
-- `when` performs user behavior or advances an asynchronous scenario.
-- `get` retrieves child drivers, accessible elements, displayed state, captured requests, and call counts.
+Follow the repository’s component test and driver conventions. See [AGENTS.md](../AGENTS.md).
 
 ### Code quality
 
@@ -136,13 +132,17 @@ src/
 ├── components/
 │   └── ui/
 │       ├── Button/
-│       │   └── Button.tsx
+│       │   ├── Button.tsx
+│       │   └── ButtonDriver.ts
 │       ├── FormField/
-│       │   └── FormField.tsx
+│       │   ├── FormField.tsx
+│       │   └── FormFieldDriver.ts
 │       ├── Input/
-│       │   └── Input.tsx
+│       │   ├── Input.tsx
+│       │   └── InputDriver.ts
 │       └── StatusMessage/
-│           └── StatusMessage.tsx
+│           ├── StatusMessage.tsx
+│           └── StatusMessageDriver.ts
 │
 ├── features/
 │   └── onboarding/
@@ -161,7 +161,6 @@ src/
 └── test/
     ├── drivers/
     │   ├── ApiMockDriver.ts
-    │   ├── InputDriver.ts
     │   ├── OnboardingFormDriver.ts
     │   └── OnboardingPageDriver.ts
     ├── msw/
@@ -427,85 +426,37 @@ Mobile:
 
 The responsive breakpoint should be based on where the layout stops fitting naturally rather than on a specific device model.
 
-## Test-driver architecture
+## Onboarding test drivers
 
-Tests should use drivers as a small domain-specific language for interacting with the page. Drivers may compose other drivers so that page-level tests remain concise without duplicating query or interaction logic.
-
-### Driver composition
-
-- `OnboardingPageDriver` is the main entry point. It owns page rendering and exposes the form and API mock drivers.
-- `OnboardingFormDriver` exposes the form fields, submit button, and form-level status.
-- `InputDriver` encapsulates accessible input lookup, user interaction, current value, and associated error text.
-- `ApiMockDriver` configures MSW responses and records observable request information such as call count and request body.
-- Additional small drivers may be introduced when a UI component has repeated interaction or state-reading behavior.
-
-An `OnboardingPageDriver` can therefore return an `OnboardingFormDriver`, which returns individual `InputDriver` instances. The same lower-level driver can be reused by component tests and page integration tests.
-
-### Driver API conventions
-
-Every driver should expose the sections that are relevant to its responsibility:
-
-```ts
-driver.given // scenario setup and API mocks
-driver.when  // behavior and asynchronous progression
-driver.get   // child drivers and observable state
-```
-
-Examples:
-
-- `driver.given.apiMock.validateCorporationNumber("123456789").success()`
-- `driver.given.apiMock.submitProfile().failure({ message: "Invalid phone number" })`
-- `driver.get.corporationNumberInput().when.entered("123456789")`
-- `driver.get.phoneNumberInput().when.clicked()`
-- `driver.when.networkDelayPassed()`
-- `driver.get.corporationNumberInput().get.value()`
-- `driver.get.corporationNumberInput().get.errorMessage()`
-- `driver.given.apiMock.validateCorporationNumber.callsCount`
-
-Interaction methods and asynchronous progression methods should return promises and be awaited. A method such as `networkDelayPassed()` should wait for an observable request or UI state through Testing Library utilities; it should not use an arbitrary real-time sleep that makes the suite slow or flaky.
-
-Drivers should query the page through accessible roles, labels, and names whenever possible. They should not depend on private component state, CSS class names, or React implementation details.
-
-Drivers should generally return state rather than contain test-specific assertions. Assertions remain visible in the test so the expected behavior is easy to review.
+- `OnboardingPageDriver` renders the page and exposes the onboarding form and API mock drivers.
+- `OnboardingFormDriver` exposes the four fields through their `FormFieldDriver` instances, the submit button through `ButtonDriver`, and the submission result through `StatusMessageDriver`.
+- `ApiMockDriver` configures MSW responses for corporation-number validation and profile submission. It records the corporation-number requests and submitted profile bodies so tests can verify request counts and payloads.
 
 ### Example page test
 
+This Phase 4 example uses the planned form driver to move focus from the corporation number to the phone field. It waits for the success message so the assertions run after the page has processed the validation response.
+
 ```ts
-describe("onboarding page", () => {
-  let driver: OnboardingPageDriver;
+it("validates the corporation number on blur", async () => {
+  const driver = new OnboardingPageDriver();
+  const number = "123456789";
+  driver.given.apiMock.validateCorporationNumber(number).success();
+  driver.given.pageRendered();
 
-  beforeEach(() => {
-    driver = new OnboardingPageDriver();
+  const form = driver.get.form();
+  const field = form.get.corporationNumber();
+  await field.input.when.entered(number);
+  expect(driver.get.apiMock.corporationRequests()).toHaveLength(0);
+  await form.get.phone().input.when.clicked();
 
-    driver.given.apiMock
-      .validateCorporationNumber("123456789")
-      .success();
-
-    driver.create();
+  await waitFor(() => {
+    expect(field.get.statusMessage()).toHaveTextContent("Number verified.");
   });
-
-  it("validates the corporation number on blur", async () => {
-    await driver.get
-      .corporationNumberInput()
-      .when.entered("123456789");
-
-    await driver.get.phoneNumberInput().when.clicked();
-    await driver.when.networkDelayPassed();
-
-    expect(driver.get.corporationNumberInput().get.value()).toBe(
-      "123456789",
-    );
-    expect(
-      driver.given.apiMock.validateCorporationNumber.callsCount,
-    ).toBe(1);
-    expect(
-      driver.get.corporationNumberInput().get.errorMessage(),
-    ).not.toBeInTheDocument();
-  });
+  expect(driver.get.apiMock.corporationRequests()).toHaveLength(1);
+  expect(field.input.get.value()).toBe(number);
+  expect(field.get.errorMessage()).not.toBeInTheDocument();
 });
 ```
-
-The exact fluent API may evolve during implementation, but it should preserve the `given`/`when`/`get` separation and composability described above.
 
 ## Integration-test plan
 
@@ -672,7 +623,6 @@ Before submission, review the project as if it were a pull request from another 
 - Install runtime and testing dependencies.
 - Configure Vitest, React Testing Library, `user-event`, `jest-dom`, and MSW.
 - Create the global test setup and MSW server lifecycle.
-- Establish the `given`/`when`/`get` driver conventions.
 - Add the initial `OnboardingPageDriver` shell and verify that the test environment can render the page.
 - Define the initial Tailwind theme tokens and global base styles.
 - Add scripts for linting, type-checking, tests, and build.
@@ -695,7 +645,7 @@ Before submission, review the project as if it were a pull request from another 
 - Implement FormField.
 - Implement Button.
 - Implement StatusMessage.
-- Implement or extend reusable UI drivers, including `InputDriver`.
+- Add drivers for Input, FormField, Button, and StatusMessage.
 - Verify focus, disabled, invalid, and loading states.
 - Add the relevant component behavior and accessibility tests alongside each component.
 
@@ -723,8 +673,7 @@ Before submission, review the project as if it were a pull request from another 
 
 - Review the tests already created throughout Phases 1–5.
 - Fill any remaining gaps in the critical flows.
-- Confirm the drivers remain composable and do not expose implementation details.
-- Remove duplicated driver behavior and unclear test setup.
+- Review the onboarding page tests for duplicated field interactions and API mock setup.
 - Confirm race-condition and error-response coverage for corporation validation.
 - Confirm the suite runs deterministically without relying on the live API or arbitrary time delays.
 
